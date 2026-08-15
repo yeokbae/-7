@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>포켓 퀴즈 - 레트로 도감</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --deepest:#0f380f;
+    --mid:#306230;
+    --light:#8bac0f;
+    --screen:#9bbc0f;
+    --danger:#d1495b;
+    --gold:#f4c95d;
+    --cream:#e8f0c8;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:transparent;}
+  body{
+    font-family:'VT323', monospace;
+    display:flex;align-items:center;justify-content:center;
+    min-height:100vh;
+    padding:24px 12px;
+  }
+  .device{
+    width:100%;
+    max-width:420px;
+    background:linear-gradient(180deg,#4a4a52,#2e2e34);
+    border-radius:22px 22px 46px 22px;
+    padding:20px 18px 28px;
+    box-shadow:0 14px 0 #1a1a1e, 0 16px 24px rgba(0,0,0,.5);
+    position:relative;
+  }
+  .device::before{
+    content:"";
+    position:absolute; top:12px; left:24px;
+    width:10px;height:10px;border-radius:50%;
+    background:var(--danger);
+    box-shadow:0 0 6px 2px rgba(209,73,91,.8);
+  }
+  .brand{
+    font-family:'Press Start 2P', monospace;
+    color:#cfd2d8;
+    font-size:9px;
+    text-align:right;
+    letter-spacing:1px;
+    margin-bottom:10px;
+    opacity:.75;
+  }
+  .screen-frame{
+    background:#1a1a1e;
+    border-radius:8px;
+    padding:10px;
+  }
+  .screen{
+    background:var(--screen);
+    border-radius:4px;
+    min-height:480px;
+    padding:16px 14px;
+    position:relative;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    color:var(--deepest);
+  }
+  .screen::after{
+    content:"";
+    position:absolute;inset:0;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(15,56,15,0.08) 0px,
+      rgba(15,56,15,0.08) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events:none;
+  }
+  h1,h2,h3{
+    font-family:'Press Start 2P', monospace;
+    margin:0;
+    line-height:1.6;
+  }
+  .title-block{ text-align:center; margin-bottom:18px; }
+  .title-block h1{ font-size:18px; color:var(--deepest); }
+  .title-sub{ font-size:15px; margin-top:8px; color:var(--mid); }
+  .pixel-border{
+    border:3px solid var(--deepest);
+    box-shadow: inset 0 0 0 2px var(--screen);
+    background:var(--cream);
+  }
+  label.field-label{
+    font-family:'Press Start 2P',monospace;
+    font-size:9px;
+    display:block;
+    margin:14px 0 6px;
+    color:var(--deepest);
+  }
+  input[type="text"]{
+    width:100%;
+    font-family:'VT323',monospace;
+    font-size:20px;
+    padding:8px 10px;
+    border:3px solid var(--deepest);
+    background:var(--cream);
+    color:var(--deepest);
+    outline:none;
+  }
+  input[type="text"]:focus{ background:#fff; }
+  .count-grid{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:6px;
+    margin-top:6px;
+  }
+  .count-btn{
+    font-family:'Press Start 2P',monospace;
+    font-size:11px;
+    padding:10px 2px;
+    border:3px solid var(--deepest);
+    background:var(--cream);
+    color:var(--deepest);
+    cursor:pointer;
+  }
+  .count-btn.active{
+    background:var(--deepest);
+    color:var(--screen);
+  }
+  .big-btn{
+    font-family:'Press Start 2P',monospace;
+    font-size:13px;
+    padding:14px 10px;
+    width:100%;
+    border:3px solid var(--deepest);
+    background:var(--danger);
+    color:#fff;
+    cursor:pointer;
+    margin-top:18px;
+    box-shadow:0 4px 0 #7a1f2b;
+  }
+  .big-btn:active{ transform:translateY(3px); box-shadow:none; }
+  .ghost-btn{
+    font-family:'Press Start 2P',monospace;
+    font-size:10px;
+    padding:10px;
+    width:100%;
+    border:3px solid var(--deepest);
+    background:transparent;
+    color:var(--deepest);
+    cursor:pointer;
+    margin-top:10px;
+  }
+  .ghost-btn:hover{ background:rgba(15,56,15,.08); }
+  .hint{ font-size:14px; color:var(--mid); margin-top:14px; line-height:1.5; }
+  /* quiz screen */
+  .top-row{
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:'Press Start 2P',monospace;
+    font-size:9px;
+    margin-bottom:10px;
+  }
+  .timerbar-outer{
+    height:10px;border:2px solid var(--deepest);background:var(--cream);
+    margin-bottom:16px;
+  }
+  .timerbar-inner{
+    height:100%;background:var(--deepest);
+    width:100%;
+  }
+  .question-box{
+    flex:1;
+    display:flex;flex-direction:column;
+  }
+  .qcat{
+    font-family:'Press Start 2P',monospace;
+    font-size:8px;
+    color:var(--mid);
+    margin-bottom:8px;
+  }
+  .qtext{
+    font-size:22px;
+    line-height:1.4;
+    padding:12px;
+    min-height:110px;
+  }
+  .options{
+    display:flex;flex-direction:column;gap:8px;
+    margin-top:auto;
+  }
+  .opt-btn{
+    font-family:'VT323',monospace;
+    font-size:19px;
+    text-align:left;
+    padding:10px 12px;
+    border:3px solid var(--deepest);
+    background:var(--cream);
+    color:var(--deepest);
+    cursor:pointer;
+  }
+  .opt-btn:hover{ background:#fff; }
+  .opt-btn.correct{ background:var(--deepest); color:var(--gold); }
+  .opt-btn.wrong{ background:var(--danger); color:#fff; border-color:var(--danger); }
+  .opt-btn[disabled]{ cursor:default; }
+  .combo-flash{
+    position:absolute; top:44%; left:50%; transform:translate(-50%,-50%);
+    font-family:'Press Start 2P',monospace;
+    font-size:16px; color:var(--gold);
+    text-shadow:2px 2px 0 var(--deepest);
+    opacity:0; pointer-events:none;
+  }
+  .combo-flash.show{ animation: pop .7s ease forwards; }
+  @keyframes pop{
+    0%{opacity:0; transform:translate(-50%,-40%) scale(.6);}
+    30%{opacity:1; transform:translate(-50%,-50%) scale(1.1);}
+    100%{opacity:0; transform:translate(-50%,-60%) scale(1);}
+  }
+  /* result */
+  .result-score{
+    font-family:'Press Start 2P',monospace;
+    font-size:30px; text-align:center; margin:16px 0 4px;
+  }
+  .result-rank{
+    text-align:center; font-size:20px; color:var(--mid); margin-bottom:10px;
+  }
+  .stat-line{ font-size:18px; display:flex; justify-content:space-between; padding:4px 4px; }
+  /* leaderboard */
+  .lb-row{
+    display:flex; align-items:center; gap:8px;
+    font-size:18px;
+    padding:6px 4px;
+    border-bottom:2px dashed var(--mid);
+  }
+  .lb-rank{ font-family:'Press Start 2P',monospace; font-size:11px; width:28px; }
+  .lb-name{ flex:1; }
+  .lb-score{ font-family:'Press Start 2P',monospace; font-size:11px; }
+  .empty-note{ font-size:17px; color:var(--mid); text-align:center; margin-top:20px; }
+  .dpad-row{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:18px; padding:0 6px;
+  }
+  .dpad{
+    width:64px;height:64px; position:relative;
+  }
+  .dpad div{
+    position:absolute; background:#1a1a1e; border-radius:2px;
+  }
+  .dpad .v{ width:20px;height:64px; left:22px; top:0; }
+  .dpad .h{ width:64px;height:20px; left:0; top:22px; }
+  .ab-buttons{ display:flex; gap:10px; }
+  .ab-buttons .ab{
+    width:34px;height:34px;border-radius:50%;
+    background:#7a1f2b;
+    box-shadow:0 3px 0 #4a0f18;
+    font-family:'Press Start 2P',monospace;
+    color:#f2c6cc; font-size:10px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .loading-note{ text-align:center; font-size:16px; color:var(--mid); margin-top:16px; }
+  .warn-note{ font-size:12px; color:var(--mid); text-align:center; margin-top:14px; opacity:.85; }
+</style>
+</head>
+<body>
+<div class="device">
+  <div class="brand">POCKET QUIZ &middot; PIXEL EDITION</div>
+  <div class="screen-frame">
+    <div class="screen" id="screen"></div>
+  </div>
+  <div class="dpad-row">
+    <div class="dpad"><div class="v"></div><div class="h"></div></div>
+    <div class="ab-buttons">
+      <div class="ab">B</div>
+      <div class="ab">A</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---------- Quiz data ----------
+  const QUESTIONS = [
+    // 이름 맞추기
+    {cat:"이름 맞추기", q:"몸무게가 약 460kg에 달하며, 하루의 대부분을 먹고 자는 데 쓰는 노말 타입 포켓몬은?", options:["잠만보","코일","딱구리","두트리오"], answer:0},
+    {cat:"이름 맞추기", q:"꼬리의 불꽃이 꺼지면 위험해진다는 소문이 있는, 관동지방 스타팅 불꽃 타입 포켓몬은?", options:["식스테일","망나뇽","파이리","부스터"], answer:2},
+    {cat:"이름 맞추기", q:"등껍질 속에 숨어 지내며, 진화하면 등에 커다란 대포 같은 껍질을 갖게 되는 물 타입 스타팅은?", options:["꼬부기","고라파덕","잉어킹","발챙이"], answer:0},
+    {cat:"이름 맞추기", q:"볼주머니에 전기를 저장하며, 시리즈의 마스코트로 가장 잘 알려진 전기 타입 포켓몬은?", options:["피츄","라이츄","코일","피카츄"], answer:3},
+    {cat:"이름 맞추기", q:"뮤의 유전자를 조작해 탄생했다는 설정을 가진 전설의 에스퍼 타입 포켓몬은?", options:["뮤","뮤츠","루기아","칠색조"], answer:1},
+    {cat:"이름 맞추기", q:"등에 짊어진 씨앗이 진화할수록 점점 커다란 꽃으로 자라나는 포켓몬은?", options:["모다피","이상해씨","나무지기","우츠보트"], answer:1},
+    {cat:"이름 맞추기", q:"움직임이 거의 없고 낚시꾼에게 자주 낚이는, 매우 약한 것으로 유명한 물 타입 포켓몬은?", options:["잉어킹","발챙이","고라파덕","아보"], answer:0},
+    {cat:"이름 맞추기", q:"진화하면 사나운 바다뱀 모습이 되며 물/비행 타입을 갖게 되는 포켓몬은?", options:["망나뇽","갸라도스","두트리오","피죤투"], answer:1},
+    {cat:"이름 맞추기", q:"두 갈래로 갈라진 꼬리를 가진 여우 모습이며, 진화하면 꼬리가 9개가 되는 불꽃 타입은?", options:["나옹","이브이","식스테일","부스터"], answer:2},
+    {cat:"이름 맞추기", q:"목에 커다란 고리무늬가 있고 몸이 뱀처럼 긴 독 타입 포켓몬(아보크의 진화 전 모습)은?", options:["아보","코일","롱스톤","딱구리"], answer:0},
+    {cat:"이름 맞추기", q:"바위로 이루어진 길쭉한 몸통에 목 부분의 고리무늬가 특징인 땅/바위 타입 포켓몬은?", options:["딱구리","두트리오","롱스톤","코일"], answer:2},
+    {cat:"이름 맞추기", q:"두 개의 다리로 서 있는 새 포켓몬으로, 레벨업하면 머리가 셋 달린 두트리오로 진화하는 것은?", options:["도도","구구","피죤","나옹"], answer:0},
+    {cat:"이름 맞추기", q:"진화하면 챔피언급 괴력을 가진 격투 타입이 되는, 팔이 두 개뿐인 작은 포켓몬은?", options:["롱스톤","고라파덕","딱구리","코일"], answer:2},
+    {cat:"이름 맞추기", q:"오리 같은 부리를 가지고 있으며, 두통이 심해질 때 초능력이 강해진다는 설정의 물 타입은?", options:["고라파덕","골덕","잉어킹","발챙이"], answer:0},
+    {cat:"이름 맞추기", q:"진화하면 우아한 자세로 두 발로 걷는 고양이 모습이 되는, 로켓단 마스코트로도 유명한 포켓몬은?", options:["이브이","나옹","식스테일","고라파덕"], answer:1},
+    // 타입 맞추기
+    {cat:"타입 맞추기", q:"이상해씨의 타입은 무엇일까요?", options:["풀/독","풀","독","풀/에스퍼"], answer:0},
+    {cat:"타입 맞추기", q:"파이리의 타입은 무엇일까요?", options:["불꽃/비행","불꽃","불꽃/격투","노말"], answer:1},
+    {cat:"타입 맞추기", q:"꼬부기의 타입은 무엇일까요?", options:["물/얼음","물/땅","물","물/바위"], answer:2},
+    {cat:"타입 맞추기", q:"피카츄의 타입은 무엇일까요?", options:["전기","전기/비행","노말","전기/에스퍼"], answer:0},
+    {cat:"타입 맞추기", q:"뮤츠의 타입은 무엇일까요?", options:["에스퍼","에스퍼/드래곤","노말/에스퍼","고스트"], answer:0},
+    {cat:"타입 맞추기", q:"잠만보의 타입은 무엇일까요?", options:["격투","노말","땅","바위"], answer:1},
+    {cat:"타입 맞추기", q:"잉어킹의 타입은 무엇일까요?", options:["물/비행","물","물/땅","노말"], answer:1},
+    {cat:"타입 맞추기", q:"갸라도스의 타입은 무엇일까요?", options:["물/비행","물/드래곤","물","드래곤/비행"], answer:0},
+    {cat:"타입 맞추기", q:"리자몽의 타입은 무엇일까요?", options:["불꽃","불꽃/비행","불꽃/드래곤","불꽃/격투"], answer:1},
+    {cat:"타입 맞추기", q:"이상해꽃의 타입은 무엇일까요?", options:["풀/독","풀","풀/에스퍼","풀/땅"], answer:0},
+    {cat:"타입 맞추기", q:"거북왕의 타입은 무엇일까요?", options:["물/얼음","물/땅","물","물/바위"], answer:2},
+    {cat:"타입 맞추기", q:"망나뇽의 타입은 무엇일까요?", options:["드래곤/비행","드래곤","비행","드래곤/에스퍼"], answer:0},
+    {cat:"타입 맞추기", q:"나옹의 타입은 무엇일까요?", options:["노말","노말/에스퍼","격투","악"], answer:0},
+    {cat:"타입 맞추기", q:"딱구리의 타입은 무엇일까요?", options:["노말","격투","땅","바위"], answer:1},
+    {cat:"타입 맞추기", q:"롱스톤의 타입은 무엇일까요?", options:["바위","바위/땅","땅","바위/강철"], answer:1},
+    // 진화
+    {cat:"진화", q:"이상해씨는 레벨업하면 무엇으로 진화할까요?", options:["이상해풀","이상해꽃","우츠동","나무지기"], answer:0},
+    {cat:"진화", q:"이상해풀은 레벨업하면 무엇으로 진화할까요?", options:["이상해씨","이상해꽃","우츠보트","모다피"], answer:1},
+    {cat:"진화", q:"파이리는 레벨업하면 무엇으로 진화할까요?", options:["리자드","리자몽","부스터","망나뇽"], answer:0},
+    {cat:"진화", q:"리자드는 레벨업하면 무엇으로 진화할까요?", options:["파이리","리자몽","갸라도스","두트리오"], answer:1},
+    {cat:"진화", q:"꼬부기는 레벨업하면 무엇으로 진화할까요?", options:["어니부기","거북왕","골덕","왕구리"], answer:0},
+    {cat:"진화", q:"어니부기는 레벨업하면 무엇으로 진화할까요?", options:["꼬부기","거북왕","잉어킹","고라파덕"], answer:1},
+    {cat:"진화", q:"피츄는 레벨업(친밀도 상승)하면 무엇으로 진화할까요?", options:["라이츄","피카츄","코일","레어코일"], answer:1},
+    {cat:"진화", q:"피카츄는 전기의돌을 사용하면 무엇으로 진화할까요?", options:["피츄","라이츄","쥬피썬더","코일"], answer:1},
+    {cat:"진화", q:"캐터피는 레벨업하면 무엇으로 진화할까요?", options:["단데기","버터플리","우츠동","도도"], answer:0},
+    {cat:"진화", q:"단데기는 레벨업하면 무엇으로 진화할까요?", options:["캐터피","버터플리","우츠보트","피죤"], answer:1},
+    {cat:"진화", q:"구구는 레벨업하면 무엇으로 진화할까요?", options:["피죤","피죤투","도도","두트리오"], answer:0},
+    {cat:"진화", q:"피죤은 레벨업하면 무엇으로 진화할까요?", options:["구구","피죤투","두트리오","롱스톤"], answer:1},
+    {cat:"진화", q:"도도는 레벨업하면 무엇으로 진화할까요?", options:["두트리오","피죤투","구구","코일"], answer:0},
+    {cat:"진화", q:"딱구리는 레벨업하면 무엇으로 진화할까요?", options:["근육몬","괴력몬","롱스톤","코일"], answer:0},
+    {cat:"진화", q:"근육몬은 무엇으로 진화할까요? (통신교환 필요)", options:["딱구리","괴력몬","고라파덕","두트리오"], answer:1},
+    // 상식
+    {cat:"상식", q:"관동지방(1세대) 스타팅 3종에 포함되지 않는 포켓몬은?", options:["이상해씨","파이리","꼬부기","피카츄"], answer:3},
+    {cat:"상식", q:"포켓몬스터 시리즈의 대표 마스코트로 가장 널리 알려진 포켓몬은?", options:["잠만보","피카츄","뮤츠","루기아"], answer:1},
+    {cat:"상식", q:"성도지방(2세대)의 스타팅 포켓몬이 아닌 것은?", options:["치코리타","브케인","리아코","피카츄"], answer:3},
+    {cat:"상식", q:"호연지방(3세대)의 스타팅 포켓몬이 아닌 것은?", options:["나무지기","아차모","물짱이","이브이"], answer:3},
+    {cat:"상식", q:"이브이가 물의돌을 사용하면 진화하는 포켓몬은?", options:["부스터","쥬피썬더","샤미드","라이츄"], answer:2},
+    {cat:"상식", q:"이브이가 불의돌을 사용하면 진화하는 포켓몬은?", options:["부스터","쥬피썬더","샤미드","골덕"], answer:0},
+    {cat:"상식", q:"이브이가 번개의돌을 사용하면 진화하는 포켓몬은?", options:["쥬피썬더","부스터","샤미드","페르시온"], answer:0},
+    {cat:"상식", q:"포켓몬스터 금 버전의 표지를 장식한 전설의 포켓몬은?", options:["칠색조","루기아","뮤츠","망나뇽"], answer:1},
+    {cat:"상식", q:"관동지방 포켓몬 도감에서 1번으로 등록된 포켓몬은?", options:["이상해씨","파이리","꼬부기","피카츄"], answer:0},
+    {cat:"상식", q:"뮤를 기반으로 한 유전자 조작 실험으로 탄생했다는 뮤츠의 도감 번호는?", options:["1번","25번","150번","151번"], answer:2},
+    {cat:"상식", q:"나옹이 진화하면 되는, 우아한 자세로 두 발로 걷는 포켓몬은?", options:["페르시온","고라파덕","두트리오","망나뇽"], answer:0},
+    {cat:"상식", q:"미뇽이 최종적으로 진화하는 드래곤/비행 타입 포켓몬은?", options:["망나뇽","신뇽","갸라도스","두트리오"], answer:0},
+    // 4세대 (신오지방)
+    {cat:"이름 맞추기 · 4세대", q:"등껍질 안에 나무와 산이 자라는 것이 특징인, 풀/땅 타입 신오지방 스타팅 최종진화형은?", options:["모부기","초염몽","엠페르트","팽도리"], answer:0},
+    {cat:"타입 맞추기 · 4세대", q:"초염몽의 타입은 무엇일까요?", options:["불꽃","불꽃/격투","불꽃/땅","불꽃/에스퍼"], answer:1},
+    {cat:"진화 · 4세대", q:"팽도리는 레벨업하면 무엇으로 진화할까요?", options:["팽선왕","엠페르트","모부기","불꽃숭이"], answer:0},
+    {cat:"상식 · 4세대", q:"신오지방(4세대) 스타팅 3종에 포함되지 않는 것은?", options:["모부기","불꽃숭이","팽도리","피카츄"], answer:3},
+    {cat:"상식 · 4세대", q:"시간을 다스린다고 알려진 강철/드래곤 타입의 신오지방 전설의 포켓몬은?", options:["펄기아","디아루가","기라티나","레시라무"], answer:1},
+    {cat:"상식 · 4세대", q:"공간을 다스린다고 알려진 물/드래곤 타입의 신오지방 전설의 포켓몬은?", options:["디아루가","펄기아","기라티나","제크로무"], answer:1},
+    // 5세대 (하나지방)
+    {cat:"이름 맞추기 · 5세대", q:"하나지방의 풀 타입 스타팅으로, 최종 진화형이 샤로다인 포켓몬은?", options:["뚜꾸리","수댕이","주리비얀","흥나숭"], answer:2},
+    {cat:"타입 맞추기 · 5세대", q:"염무왕의 타입은 무엇일까요?", options:["불꽃","불꽃/격투","불꽃/악","불꽃/땅"], answer:1},
+    {cat:"진화 · 5세대", q:"수댕이의 최종 진화형은 무엇일까요?", options:["대검귀","샤로다","염무왕","장크로다일"], answer:0},
+    {cat:"상식 · 5세대", q:"하나지방(5세대) 스타팅 3종에 포함되지 않는 것은?", options:["주리비얀","뚜꾸리","수댕이","치코리타"], answer:3},
+    {cat:"상식 · 5세대", q:"진실을 상징하는 드래곤/불꽃 타입의 하나지방 전설의 포켓몬은?", options:["제크로무","레시라무","이벨타르","솔가레오"], answer:1},
+    {cat:"상식 · 5세대", q:"이상을 상징하는 드래곤/전기 타입의 하나지방 전설의 포켓몬은?", options:["레시라무","제크로무","제르네아스","코라이돈"], answer:1},
+    // 6세대 (칼로스지방)
+    {cat:"이름 맞추기 · 6세대", q:"칼로스지방의 풀 타입 스타팅으로, 최종 진화형이 브리가론인 포켓몬은?", options:["푸호꼬","개구마르","도치마론","나오하"], answer:2},
+    {cat:"타입 맞추기 · 6세대", q:"개굴닌자의 타입은 무엇일까요?", options:["물","물/악","물/격투","물/고스트"], answer:1},
+    {cat:"진화 · 6세대", q:"푸호꼬의 최종 진화형은 무엇일까요?", options:["파이어로","브리가론","개굴닌자","라우드본"], answer:0},
+    {cat:"상식 · 6세대", q:"칼로스지방(6세대) 스타팅 3종에 포함되지 않는 것은?", options:["도치마론","푸호꼬","개구마르","나오하"], answer:3},
+    {cat:"상식 · 6세대", q:"생명의 힘을 상징하는 페어리 타입의 칼로스지방 전설의 포켓몬은?", options:["이벨타르","제르네아스","솔가레오","자시안"], answer:1},
+    {cat:"상식 · 6세대", q:"파괴의 힘을 상징하는 악/비행 타입의 칼로스지방 전설의 포켓몬은?", options:["제르네아스","이벨타르","루나아라","자마젠타"], answer:1},
+    // 7세대 (알로라지방)
+    {cat:"이름 맞추기 · 7세대", q:"알로라지방의 풀 타입 스타팅으로, 최종 진화형이 모크나이퍼인 포켓몬은?", options:["냐오불","누리공","나물빼미","흥나숭"], answer:2},
+    {cat:"타입 맞추기 · 7세대", q:"어흥염의 타입은 무엇일까요?", options:["불꽃","불꽃/악","불꽃/격투","불꽃/고스트"], answer:1},
+    {cat:"진화 · 7세대", q:"누리공의 최종 진화형은 무엇일까요?", options:["누리레느","대검귀","인텔리레온","웨이니발"], answer:0},
+    {cat:"상식 · 7세대", q:"알로라지방(7세대) 스타팅 3종에 포함되지 않는 것은?", options:["나물빼미","냐오불","누리공","도치마론"], answer:3},
+    {cat:"상식 · 7세대", q:"태양의 힘을 상징하는 에스퍼/강철 타입의 알로라지방 전설의 포켓몬은?", options:["루나아라","솔가레오","자시안","코라이돈"], answer:1},
+    {cat:"상식 · 7세대", q:"달의 힘을 상징하는 에스퍼/고스트 타입의 알로라지방 전설의 포켓몬은?", options:["솔가레오","루나아라","이벨타르","미라이돈"], answer:1},
+    // 8세대 (가라르지방)
+    {cat:"이름 맞추기 · 8세대", q:"가라르지방의 풀 타입 스타팅으로, 최종 진화형이 고릴타인 포켓몬은?", options:["염버니","울머기","흥나숭","나오하"], answer:2},
+    {cat:"타입 맞추기 · 8세대", q:"에이스번의 타입은 무엇일까요?", options:["불꽃","불꽃/격투","불꽃/악","불꽃/땅"], answer:0},
+    {cat:"진화 · 8세대", q:"울머기의 최종 진화형은 무엇일까요?", options:["인텔리레온","대검귀","누리레느","개굴닌자"], answer:0},
+    {cat:"상식 · 8세대", q:"가라르지방(8세대) 스타팅 3종에 포함되지 않는 것은?", options:["흥나숭","염버니","울머기","뚜꾸리"], answer:3},
+    {cat:"상식 · 8세대", q:"검의 힘을 상징하는 페어리 타입의 가라르지방 전설의 포켓몬은?", options:["자마젠타","자시안","이벨타르","제르네아스"], answer:1},
+    {cat:"상식 · 8세대", q:"방패의 힘을 상징하는 격투 타입의 가라르지방 전설의 포켓몬은?", options:["자시안","자마젠타","코라이돈","미라이돈"], answer:1},
+    // 9세대 (팔데아지방)
+    {cat:"이름 맞추기 · 9세대", q:"팔데아지방의 풀 타입 스타팅으로, 최종 진화형이 마스카나인 포켓몬은?", options:["뜨아거","꾸왁스","나오하","도치마론"], answer:2},
+    {cat:"타입 맞추기 · 9세대", q:"웨이니발의 타입은 무엇일까요?", options:["물","물/격투","물/비행","물/악"], answer:1},
+    {cat:"진화 · 9세대", q:"뜨아거의 최종 진화형은 무엇일까요?", options:["라우드본","어흥염","염무왕","에이스번"], answer:0},
+    {cat:"상식 · 9세대", q:"팔데아지방(9세대) 스타팅 3종에 포함되지 않는 것은?", options:["나오하","뜨아거","꾸왁스","흥나숭"], answer:3},
+    {cat:"상식 · 9세대", q:"고대의 모습을 한 격투/드래곤 타입의 팔데아지방 전설의 포켓몬은?", options:["미라이돈","코라이돈","자시안","솔가레오"], answer:1},
+    {cat:"상식 · 9세대", q:"미래의 모습을 한 전기/드래곤 타입의 팔데아지방 전설의 포켓몬은?", options:["코라이돈","미라이돈","제크로무","레시라무"], answer:1}
+  ];
+
+  // ---------- State ----------
+  let state = {
+    screen: "home",
+    nickname: "",
+    count: 20,
+    pool: [],
+    idx: 0,
+    score: 0,
+    combo: 0,
+    correctCount: 0,
+    timer: null,
+    timeLeft: 12,
+    answered: false
+  };
+
+  const QUESTION_TIME = 12; // seconds per question
+  const screenEl = document.getElementById('screen');
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function esc(str){
+    const d = document.createElement('div');
+    d.innerText = str;
+    return d.innerHTML;
+  }
+
+  // ---------- Screens ----------
+  function renderHome(){
+    screenEl.innerHTML = `
+      <div class="title-block">
+        <h1>POKÉ QUIZ</h1>
+        <div class="title-sub">레트로 포켓몬 상식 퀴즈</div>
+      </div>
+      <label class="field-label">닉네임 입력</label>
+      <input type="text" id="nickInput" maxlength="10" placeholder="예) 오박사" value="${esc(state.nickname)}">
+      <label class="field-label">문제 개수 선택</label>
+      <div class="count-grid" id="countGrid">
+        ${[10,20,30,40,50].map(n=>`<button class="count-btn ${n===state.count?'active':''}" data-n="${n}">${n}</button>`).join('')}
+      </div>
+      <button class="big-btn" id="startBtn">A ▶ 시작하기</button>
+      <button class="ghost-btn" id="lbBtn">B ▶ 랭킹보드 보기</button>
+      <div class="hint">1세대 관동지방부터 9세대 팔데아지방까지 전 세대 문제가 골고루 출제돼요. 10문제 단위로 최대 50문제까지 선택 가능! 빠르게 맞힐수록, 연속 정답(콤보)일수록 점수가 올라갑니다.</div>
+    `;
+    document.querySelectorAll('.count-btn').forEach(btn=>{
+      btn.onclick = ()=>{
+        state.count = parseInt(btn.dataset.n,10);
+        renderHome();
+      };
+    });
+    document.getElementById('nickInput').oninput = (e)=>{ state.nickname = e.target.value; };
+    document.getElementById('startBtn').onclick = startQuiz;
+    document.getElementById('lbBtn').onclick = ()=>{ state.screen='leaderboard'; renderLeaderboard(); };
+  }
+
+  function startQuiz(){
+    const name = (state.nickname || '').trim();
+    if(!name){
+      alert('닉네임을 입력해주세요!');
+      return;
+    }
+    state.nickname = name.slice(0,10);
+    const shuffled = shuffle(QUESTIONS).slice(0, Math.min(state.count, QUESTIONS.length));
+    state.pool = shuffled;
+    state.idx = 0;
+    state.score = 0;
+    state.combo = 0;
+    state.correctCount = 0;
+    state.screen = 'quiz';
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    clearInterval(state.timer);
+    state.answered = false;
+    state.timeLeft = QUESTION_TIME;
+    const q = state.pool[state.idx];
+    const opts = q.options.map((opt,i)=>({opt,i}));
+
+    screenEl.innerHTML = `
+      <div class="top-row">
+        <span>문제 ${state.idx+1}/${state.pool.length}</span>
+        <span>점수 ${state.score}</span>
+      </div>
+      <div class="timerbar-outer"><div class="timerbar-inner" id="timerbar"></div></div>
+      <div class="question-box">
+        <div class="qcat">${esc(q.cat)}</div>
+        <div class="qtext">${esc(q.q)}</div>
+        <div class="options" id="optWrap">
+          ${opts.map(o=>`<button class="opt-btn" data-i="${o.i}">${String.fromCharCode(65+o.i)}. ${esc(o.opt)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="combo-flash" id="comboFlash"></div>
+    `;
+
+    document.querySelectorAll('.opt-btn').forEach(btn=>{
+      btn.onclick = ()=> handleAnswer(parseInt(btn.dataset.i,10));
+    });
+
+    const bar = document.getElementById('timerbar');
+    const totalMs = QUESTION_TIME*1000;
+    const startTs = Date.now();
+    state.timer = setInterval(()=>{
+      const elapsed = Date.now()-startTs;
+      const remain = Math.max(0, totalMs-elapsed);
+      bar.style.width = (remain/totalMs*100)+'%';
+      state.timeLeft = remain/1000;
+      if(remain<=0){
+        clearInterval(state.timer);
+        if(!state.answered) handleAnswer(-1);
+      }
+    }, 50);
+  }
+
+  function handleAnswer(chosenIdx){
+    if(state.answered) return;
+    state.answered = true;
+    clearInterval(state.timer);
+    const q = state.pool[state.idx];
+    const correctIdx = q.answer;
+    const buttons = document.querySelectorAll('.opt-btn');
+    buttons.forEach(b=>b.disabled = true);
+
+    const isCorrect = chosenIdx === correctIdx;
+    if(isCorrect){
+      state.combo += 1;
+      state.correctCount += 1;
+      const timeBonus = Math.round(Math.max(0, state.timeLeft) / QUESTION_TIME * 100);
+      const comboBonus = (state.combo - 1) * 10;
+      const gained = 100 + timeBonus + comboBonus;
+      state.score += gained;
+      buttons[correctIdx].classList.add('correct');
+      const flash = document.getElementById('comboFlash');
+      flash.textContent = state.combo>1 ? `+${gained} COMBO x${state.combo}!` : `+${gained}`;
+      flash.classList.add('show');
+    } else {
+      state.combo = 0;
+      buttons[correctIdx].classList.add('correct');
+      if(chosenIdx>=0) buttons[chosenIdx].classList.add('wrong');
+    }
+
+    setTimeout(()=>{
+      state.idx += 1;
+      if(state.idx >= state.pool.length){
+        finishQuiz();
+      } else {
+        renderQuestion();
+      }
+    }, 1100);
+  }
+
+  function rankFor(percent){
+    if(percent>=90) return "포켓몬 마스터";
+    if(percent>=70) return "포켓몬 트레이너";
+    if(percent>=50) return "초보 트레이너";
+    return "오박사 연구실 견학생";
+  }
+
+  function finishQuiz(){
+    state.screen = 'result';
+    const total = state.pool.length;
+    const percent = Math.round((state.correctCount/total)*100);
+    screenEl.innerHTML = `
+      <div class="title-block">
+        <h2 style="font-size:14px;">RESULT</h2>
+      </div>
+      <div class="result-score">${state.score}점</div>
+      <div class="result-rank">${rankFor(percent)}</div>
+      <div class="pixel-border" style="padding:10px 12px; margin-top:6px;">
+        <div class="stat-line"><span>정답 수</span><span>${state.correctCount} / ${total}</span></div>
+        <div class="stat-line"><span>정답률</span><span>${percent}%</span></div>
+      </div>
+      <div class="loading-note" id="submitNote">랭킹보드에 점수 등록 중...</div>
+      <button class="big-btn" id="lbBtn2">A ▶ 랭킹보드 보기</button>
+      <button class="ghost-btn" id="retryBtn">B ▶ 다시 하기</button>
+      <div class="warn-note">닉네임과 점수는 랭킹보드를 통해 다른 사용자에게도 공개됩니다.</div>
+    `;
+    submitScore(total, percent);
+    document.getElementById('lbBtn2').onclick = ()=>{ state.screen='leaderboard'; renderLeaderboard(); };
+    document.getElementById('retryBtn').onclick = ()=>{ state.screen='home'; renderHome(); };
+  }
+
+  async function submitScore(total, percent){
+    const note = document.getElementById('submitNote');
+    try{
+      let list = [];
+      try{
+        const res = await window.storage.get('leaderboard', true);
+        if(res && res.value){ list = JSON.parse(res.value); }
+      }catch(e){ list = []; }
+      list.push({
+        name: state.nickname,
+        score: state.score,
+        total: total,
+        percent: percent,
+        date: new Date().toISOString()
+      });
+      list.sort((a,b)=>b.score-a.score);
+      list = list.slice(0,50);
+      const saved = await window.storage.set('leaderboard', JSON.stringify(list), true);
+      if(note) note.textContent = saved ? "랭킹보드 등록 완료!" : "등록에 실패했어요. (네트워크 오류)";
+    }catch(e){
+      if(note) note.textContent = "등록에 실패했어요. (네트워크 오류)";
+    }
+  }
+
+  async function renderLeaderboard(){
+    screenEl.innerHTML = `
+      <div class="title-block">
+        <h2 style="font-size:14px;">RANKING</h2>
+      </div>
+      <div class="loading-note">불러오는 중...</div>
+    `;
+    let list = [];
+    let failed = false;
+    try{
+      const res = await window.storage.get('leaderboard', true);
+      if(res && res.value){ list = JSON.parse(res.value); }
+    }catch(e){ failed = true; }
+
+    const rowsHtml = list.slice(0,10).map((e,i)=>`
+      <div class="lb-row">
+        <span class="lb-rank">${i+1}</span>
+        <span class="lb-name">${esc(e.name)}</span>
+        <span class="lb-score">${e.score}</span>
+      </div>
+    `).join('');
+
+    screenEl.innerHTML = `
+      <div class="title-block">
+        <h2 style="font-size:14px;">RANKING</h2>
+        <div class="title-sub" style="font-size:13px;">TOP 10 (전체 공개)</div>
+      </div>
+      <div class="pixel-border" style="padding:6px 10px; flex:1; overflow-y:auto;">
+        ${ list.length ? rowsHtml : `<div class="empty-note">${failed ? '랭킹을 불러오지 못했어요.' : '아직 등록된 기록이 없어요.\n첫 번째 트레이너가 되어보세요!'}</div>` }
+      </div>
+      <button class="big-btn" id="homeBtn">A ▶ 처음으로</button>
+    `;
+    document.getElementById('homeBtn').onclick = ()=>{ state.screen='home'; renderHome(); };
+  }
+
+  // ---------- init ----------
+  renderHome();
+})();
+</script>
+</body>
+</html>
